@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  username        String   @unique
+  passwordHash    String
+  role            String   @default("USER")
+  activeSessionId String?
+  createdAt       DateTime @default(now())
+  events          Event[]
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  name      String
+  parentId  String?
+  parent    Category?  @relation("CategoryChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Category[] @relation("CategoryChildren")
+  events    Event[]
+
+  @@unique([name, parentId])
+}
+
+model Event {
+  id          String       @id @default(cuid())
+  title       String
+  description String
+  categoryId  String
+  category    Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdById String
+  createdBy   User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  publishAt   DateTime
+  timezone    String
+  deletedAt   DateTime?
+  createdAt   DateTime     @default(now())
+  media       EventMedia[]
+}
+
+model EventMedia {
+  id        String @id @default(cuid())
+  eventId   String
+  event     Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  filePath  String
+  mimeType  String
+  size      Int
+  createdAt DateTime @default(now())
+}
